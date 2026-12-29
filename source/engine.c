@@ -115,9 +115,18 @@ static void upload_pl(int u_p, int u_c, const PLight *L) {
     C3D_FVUnifSet(GPU_VERTEX_SHADER, u_p, v.x, v.y, v.z, 1.f / L->rad);
     C3D_FVUnifSet(GPU_VERTEX_SHADER, u_c, L->r, L->g, L->b, 0);
 }
+// The PS1 vertex wobble is for characters and props only. Snapping the map moved each vertex without
+// moving its depth, so floors, rugs and decals lying close together fought and neighbouring pieces
+// opened cracks as the camera moved.
+static void set_snap(bool on) {
+    static const float g = 120.f;
+    if (on) C3D_FVUnifSet(GPU_VERTEX_SHADER, u_snap, g, 1.f / g, 1.f, 0);
+    else C3D_FVUnifSet(GPU_VERTEX_SHADER, u_snap, 0, 0, 0, 0);
+}
 static void set_lit(int m) {
     if (lit_mode == m) return;
     lit_mode = m;
+    set_snap(snap_on && m == 0);
     if (m == 2) {
         C3D_FVUnifSet(GPU_VERTEX_SHADER, u_amb, 1, 1, 1, 1);
         C3D_FVUnifSet(GPU_VERTEX_SHADER, u_lclr, 0, 0, 0, 0);
@@ -157,8 +166,6 @@ void eng_bind3d(void) {
     C3D_CullFace(GPU_CULL_BACK_CCW);
     C3D_FVUnifMtx4x4(GPU_VERTEX_SHADER, u_proj, &m_proj);
     C3D_FVUnifSet(GPU_VERTEX_SHADER, u_light, light_view.x, light_view.y, light_view.z, 0);
-    float g = snap_on ? 120.f : 0.f;
-    C3D_FVUnifSet(GPU_VERTEX_SHADER, u_snap, g, g > 0 ? 1.f / g : 0, snap_on ? 1.f : 0.f, 0);
     set_lit(0);
     apply_fog();
 }

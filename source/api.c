@@ -3,11 +3,13 @@
 #include "world.h"
 #include "audio.h"
 #include "actors.h"
+#include "net.h"
 #include "lua/lua.h"
 #include "lua/lauxlib.h"
 #include "lua/lualib.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/stat.h>
 #include <string.h>
 #include <math.h>
 // 3DS Maker floored any number passed where it wanted an integer; do the same instead of raising
@@ -19,7 +21,7 @@
 static inline lua_Integer c255(lua_Integer v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
 
 #define D2R 0.017453293f
-#define L2E_VERSION "3.7.1"
+#define L2E_VERSION "3.8.0"
 static lua_State *L;
 static u32 kdown, kheld; static touchPosition touch; static circlePosition circ_, cstk_;
 static int scr_w = 400;
@@ -98,7 +100,11 @@ static int l_camera(lua_State *l) {
     cam_e[0] = F(l, 1); cam_e[1] = F(l, 2); cam_e[2] = F(l, 3); cam_t[0] = F(l, 4); cam_t[1] = F(l, 5); cam_t[2] = F(l, 6);
     float fov = FO(l, 8, 50);
     eng_bind3d();
-    eng_camera((V3){cam_e[0], cam_e[1], cam_e[2]}, (V3){cam_t[0], cam_t[1], cam_t[2]}, fov, 0.3f, 70.f);
+    // the in-game camera hangs about 12 m from what it looks at: a further near plane there gives the
+    // depth buffer five times the resolution. Close-up cameras (title, barracks) keep the short one.
+    float dx = cam_e[0] - cam_t[0], dy = cam_e[1] - cam_t[1], dz = cam_e[2] - cam_t[2];
+    float zn = dy > 5 && dx * dx + dy * dy + dz * dz > 64 ? 1.5f : 0.3f;
+    eng_camera((V3){cam_e[0], cam_e[1], cam_e[2]}, (V3){cam_t[0], cam_t[1], cam_t[2]}, fov, zn, 70.f);
     return 0;
 }
 static int l_fog(lua_State *l) { eng_fog(col_rgb24(l, 1), F(l, 2), F(l, 3)); return 0; }
@@ -386,7 +392,7 @@ static bool call(const char *fn) {
     return true;
 }
 
-static const char *SCRIPTS[] = {"runtime", "world", "player", "infected", "director", "render", "hud", "menu", "mall", "credits", "throwables", "bots", "game", "patches", NULL};
+static const char *SCRIPTS[] = {"runtime", "world", "player", "infected", "director", "render", "hud", "menu", "mall", "credits", "throwables", "bots", "game", "patches", "coop", NULL};
 
 int main(void) {
     romfsInit();
@@ -397,6 +403,7 @@ int main(void) {
     L = luaL_newstate();
     luaL_openlibs(L);
     lua_pushglobaltable(L); luaL_setfuncs(L, API, 0); lua_pop(L, 1);
+    net_register(L);
     set_key("KEY_A", KEY_A); set_key("KEY_B", KEY_B); set_key("KEY_X", KEY_X); set_key("KEY_Y", KEY_Y);
     set_key("KEY_L", KEY_L); set_key("KEY_R", KEY_R); set_key("KEY_ZL", KEY_ZL); set_key("KEY_ZR", KEY_ZR);
     set_key("KEY_START", KEY_START); set_key("KEY_SELECT", KEY_SELECT);
@@ -441,6 +448,7 @@ int main(void) {
         eng_frame_end();
     }
 quit:
+    net_shutdown();
     audio_exit();
     lua_close(L);
     if (irrst_ok) irrstExit();

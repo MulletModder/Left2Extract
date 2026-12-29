@@ -15,6 +15,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'tools')); from conv import write_tex
 sys.path.insert(0, HERE); from tess import split_tris
+from declutter import declutter
 
 rng = np.random.default_rng(11)
 lin = lambda v: (v / 255 / 12.92) if v / 255 <= 0.04045 else ((v / 255 + 0.055) / 1.055) ** 2.4
@@ -227,10 +228,17 @@ def bake_vertex(p, n, kind, lights, mode):
     if kind in ('glow',): col = np.array([1.0, 1.0, 1.0])
     return np.clip(col, 0, 2.0)
 
-def build(name, layers, outdir, kind_map, chunk=16.0, max_edge=4.0, col_src=None, lights=None, light_mode=None):
+def build(name, layers, outdir, kind_map, chunk=16.0, max_edge=4.0, col_src=None, lights=None, light_mode=None, mat_src=None):
     os.makedirs(f'{outdir}/tex', exist_ok=True); os.makedirs(f'{outdir}/png', exist_ok=True)
     lights = lights or []
     mats = {}; chunks = {}
+    for lid, tris in mat_src or []:      # name the materials from the untrimmed map, so trimming never shifts a colour
+        for t in tris:
+            P = np.array(t['p'], np.float64)
+            nrm = np.cross(P[1] - P[0], P[2] - P[0]); ln = np.linalg.norm(nrm)
+            if ln < 1e-9: continue
+            kind = classify(t['c'], nrm / ln, P[:, 1].mean(), t.get('e', False), kind_map, tri_area(P))
+            mats.setdefault((kind, quant(t['c'])), len(mats))
     for lid, tris in layers:
         for t in tris:
             P = np.array(t['p'], np.float64)
@@ -377,5 +385,7 @@ if __name__ == '__main__':
     lv, lc, lights = lamp_geometry(lamps, roads)
     build('town', [(0, town + lv)], od, 'town', col_src=town + lc, lights=lights, light_mode='town')
     layers = [(f, L(f'maul_s{f}') + L(f'maul_i{f}')) for f in range(3)]
-    build('maul', layers, od, 'mall', col_src=L('maul_col'), light_mode='mall')
+    raw = layers
+    layers = declutter(raw, lambda c: np.allclose(c, GLASS_SHOP, atol=0.02) or np.allclose(c, GLASS_ENT, atol=0.02), storey_h=4.5)
+    build('maul', layers, od, 'mall', col_src=L('maul_col'), light_mode='mall', mat_src=raw)
     build('barracks', [(0, L('barracks'))], od, 'mall', chunk=32.0, max_edge=3.0, lights=[(0.2, 2.2, -0.4, 1.0, 0.8, 0.5, 5.0)], light_mode='barracks')

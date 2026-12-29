@@ -45,3 +45,7 @@ Numbering: MAJOR.MINOR.PATCH
        the director keeps a ring of wanderers around you and recycles stragglers;
        gunfire draws nearby infected; radio is a single press of A
 3.7.1  Juggernaut only appears at the campaign finales (survival unchanged)
+3.8.0  Co-op for 2-4 players (test build): local wireless, same Wi-Fi, or online with a
+       room code; every campaign and survival map; bots fill empty places; teammates go
+       down and can be revived; join or leave mid-match. The Maul: the 2F-3F escalator
+       works, and shop floors and walls no longer flicker

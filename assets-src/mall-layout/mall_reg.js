@@ -23,6 +23,9 @@ function wedge(f, x0, x1, zLow, zHigh, yLow, yHigh, c, colOnly) {
   const g = new THREE.BufferGeometry();
   const v = [x0, yLow, zLow, x1, yLow, zLow, x0, yLow, zHigh, x1, yLow, zHigh, x0, yHigh, zHigh, x1, yHigh, zHigh];
   const idx = [0, 2, 1, 1, 2, 3, 0, 1, 4, 1, 5, 4, 2, 4, 3, 3, 4, 5, 0, 4, 2, 1, 3, 5];
+  // climbing toward +z mirrors the wedge, which would turn every face inside out: the ramp would face
+  // down and nothing could stand on it (the 2F -> 3F escalator). Flip the winding back.
+  if (zHigh > zLow) for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
   g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(idx); g.computeVertexNormals();
   const m = new THREE.Mesh(g, mat(c)); m.material.side = THREE.DoubleSide; R.add(m);
 }

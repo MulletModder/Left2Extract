@@ -35,6 +35,19 @@ You are **The Carrier**. Get in, do the job, get out.
 - **Throwables**: pipe bombs, bile jars (the horde turns on whatever is drenched), molotovs (fire spreads)
 - Bots (0–3), **Easy mode**, optional Juggernaut health bars
 
+## Co-op (2-4 players)
+
+Pick **CO-OP** on the title screen. Every console needs the game, in the same version.
+
+- **Local wireless** - consoles in the same room, no router needed. One hosts, the others pick the game from the list.
+- **Wi-Fi / online** - on the same network, games show up in the list. Over the internet, either
+  - run `python3 tools/relay.py` on a computer or small server that is reachable on UDP port 24873, enter its address under
+    **ONLINE SERVER** on every console, and share the 4-letter room code; or
+  - forward UDP port 24872 on the host's router to the host's 3DS and give friends your public address to type in.
+
+Hold **A** next to a downed teammate to revive him. A teammate who dies is back after 45 seconds if anyone is still standing.
+START opens a menu, but the game keeps running.
+
 ## Controls
 
 | Button | Action |
@@ -66,7 +79,7 @@ You are **The Carrier**. Get in, do the job, get out.
 | `game-src/3dsmaker/` | the original game logic, translated to Lua at build time |
 | `assets-src/` | models (GLB + generator scripts), map sources and builder, sprites, art |
 | `tools/` | asset converters, sound and music synthesisers, emulator test harness |
-| `tests/` | headless script tests: `gcc -Isource/lua -o tests/lua tests/main.c source/lua/*.c -lm`, then `tests/lua tests/auto.lua 0 god` |
+| `tests/` | headless script tests: `gcc -Isource/lua -o tests/lua tests/main.c source/lua/*.c -lm`, then `tests/lua tests/auto.lua 0 god`; co-op with four simulated consoles: `tests/coop/run.sh` |
 
 ## Version history
 

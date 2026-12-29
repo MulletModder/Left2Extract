@@ -8,6 +8,9 @@ cia/banner.bnr
 cia/icon.icn
 tests/lua
 tests/lua.exe
+tests/coop/coop
+tests/coop/udp
+romfs:
 __pycache__/
 node_modules/
 

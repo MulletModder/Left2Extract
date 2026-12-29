@@ -27,7 +27,7 @@ for name, sp in pairs(SPEC) do
   end
 end
 for k, v in pairs({A=1,B=2,X=1024,Y=2048,L=512,R=256,ZL=1<<14,ZR=1<<15,START=8,SELECT=4,UP=64,DOWN=128,LEFT=32,RIGHT=16}) do _G['KEY_'..k] = v end
-for _, s in ipairs{"runtime", "world", "player", "infected", "director", "render", "hud", "menu", "mall", "credits", "throwables", "bots", "game", "patches"} do dofile(ROOT .. '/romfs/scripts/' .. s .. '.lua') end
+for _, s in ipairs{"runtime", "world", "player", "infected", "director", "render", "hud", "menu", "mall", "credits", "throwables", "bots", "game", "patches", "coop"} do dofile(ROOT .. '/romfs/scripts/' .. s .. '.lua') end
 -- report reads of globals that were never assigned (after loading)
 local undefined = {}
 setmetatable(_G, {__index = function(t, k) if not undefined[k] then undefined[k] = debug.traceback('', 2):match('\n%s*([^\n]+)') end return nil end})

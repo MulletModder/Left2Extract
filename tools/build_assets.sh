@@ -20,7 +20,7 @@ assert a in s; s=s.replace(a,"  cstick_aim()\n"+a,1); open(p,'w').write(s)
 PY
 grep -q "fog(0xB8C4CC" $R/scripts/render.lua && grep -q "cls(0x9FC4E0)" $R/scripts/render.lua && grep -q "tracer_y, tracer\[3\]" $R/scripts/render.lua || { echo "SED FAILED"; exit 1; }
 
-cp scripts/runtime.lua scripts/patches.lua $R/scripts/
+cp scripts/runtime.lua scripts/patches.lua scripts/coop.lua $R/scripts/
 # models
 python3 tools/conv.py $R/mdl assets-src/models/ps1_*.glb > /dev/null
 # maps

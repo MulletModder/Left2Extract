@@ -1,4 +1,4 @@
-VERSION = "3.7.1"
+VERSION = "3.8.0"
 -- Left2Extract native: drawing rewritten for the new PS1-style rigid-part characters and maps.
 -- Everything else (rules, AI, director, HUD) runs as written for the original game.
 
@@ -360,7 +360,7 @@ function update_ai_director()
   end
 
   local bot_k = 1
-  if bots_on then bot_k = 1.35 end
+  if bots_on then bot_k = 1.35 + coop_guests * 0.2 end
   ai_t = ai_t - 1
   ai_special_t = ai_special_t - 1
   ai_jugg_t = ai_jugg_t - 1
@@ -581,7 +581,7 @@ function draw_title_bottom()
   local p = POSTER[menu_sel] .. "_s.png"
   rectfill(162, 24, 154, 104, 0x000000)
   spr(p, 164, 26)
-  if menu_sel >= 2 then
+  if menu_sel == 2 or menu_sel == 3 then
     rectfill(164, 26, 150, 12, rgba(0, 0, 0, 170))
     print("SURVIVAL", 168, 28, 0xE0B040)
   end
@@ -802,7 +802,7 @@ biled = {}
 fires = L{}
 local bile_list = {}
 
-local function refresh_bile_list()
+function refresh_bile_list()
   bile_list = {}
   for i = 0, len(zombies) - 1 do
     local z = zombies[i]
@@ -1003,9 +1003,13 @@ local DESPAWN_D = { [0] = 46, 34 }     -- town / mall
 interest = {}                           -- zombie ID -> frames of interest left
 local prev_state = {}
 
-local function same_floor(z) return abs(z[ZY] - py) < 1.8 end
+coop_guests = 0                         -- human guests in the squad (coop.lua keeps this up to date)
+-- the human Carrier nearest to an infected; coop.lua widens this to the whole squad
+function nearest_human(z) return px, py, pz end
+local nx, ny, nz = 0, 0, 0
+local function same_floor(z) return abs(z[ZY] - ny) < 1.8 end
 local function can_see(z)
-  local dx, dz = px - z[ZX], pz - z[ZZ]
+  local dx, dz = nx - z[ZX], nz - z[ZZ]
   local d = sqrt(dx * dx + dz * dz) + 0.001
   local hit = map_raycast(z[ZX], z[ZY] + 1.4, z[ZZ], dx / d, 0, dz / d, d)
   return not hit
@@ -1049,7 +1053,8 @@ function update_infected()
   for i = len(zombies) - 1, 0, -1 do
     local z = zombies[i]
     local id = z[ID]
-    local d = dist2d(px, pz, z[ZX], z[ZZ])
+    nx, ny, nz = nearest_human(z)
+    local d = dist2d(nx, nz, z[ZX], z[ZZ])
     if z[ST] ~= S_DYING then
       -- 1) a wanderer the stock AI woke only because the Carrier was within 10 m:
       --    keep it asleep unless it can actually tell he's there
