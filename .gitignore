@@ -1,0 +1,15 @@
+build/
+*.3dsx
+*.cia
+*.elf
+*.smdh
+*.map
+cia/banner.bnr
+cia/icon.icn
+tests/lua
+tests/lua.exe
+__pycache__/
+node_modules/
+
+!dist/*.cia
+!dist/*.3dsx

@@ -1,0 +1,100 @@
+; Left2Extract vertex shader:
+;   transform + optional PS1 vertex snap
+;   colour = ambient + sun*N.L + baked vertex light * bake + 2 point lights (lamp / muzzle flash)
+;   output is halved; the texture combiner doubles it again so lamp pools can over-brighten
+.fvec projection[4], modelView[4]
+.fvec lightVec, lightClr, ambient, snap, bake
+.fvec pl0pos, pl0clr, pl1pos, pl1clr
+.constf myconst(0.0, 1.0, -1.0, 0.5)
+.constf ndlk(0.35, 0.65, 0.0, 0.0)
+.alias zeros myconst.xxxx
+.alias ones myconst.yyyy
+
+.out outpos position
+.out outtc0 texcoord0
+.out outclr color
+
+.alias inpos v0
+.alias intex v1
+.alias innrm v2
+.alias invcl v3
+
+.proc main
+	mov r0.xyz, inpos
+	mov r0.w, ones
+	dp4 r1.x, modelView[0], r0
+	dp4 r1.y, modelView[1], r0
+	dp4 r1.z, modelView[2], r0
+	mov r1.w, ones
+	dp4 r2.x, projection[0], r1
+	dp4 r2.y, projection[1], r1
+	dp4 r2.z, projection[2], r1
+	dp4 r2.w, projection[3], r1
+	; PS1-style vertex snapping: snap.x = grid, snap.y = 1/grid, snap.z = 1 when enabled
+	rcp r5.x, r2.w
+	mul r6.xy, r2.xy, r5.xx
+	mul r6.xy, snap.xx, r6.xy
+	flr r7.xy, r6.xy
+	mul r7.xy, snap.yy, r7.xy
+	mul r7.xy, r7.xy, r2.ww
+	add r8.xy, r7.xy, -r2.xy
+	mul r8.xy, snap.zz, r8.xy
+	add r2.xy, r2.xy, r8.xy
+	mov outpos, r2
+	mov outtc0, intex
+	; normal in view space
+	dp3 r3.x, modelView[0], innrm
+	dp3 r3.y, modelView[1], innrm
+	dp3 r3.z, modelView[2], innrm
+	dp3 r4.x, r3, r3
+	rsq r4.x, r4.x
+	mul r3.xyz, r3.xyz, r4.xxx
+	; sun / moon
+	dp3 r4.x, lightVec, r3
+	max r4.x, zeros, r4.x
+	mul r9, lightClr, r4.xxxx
+	add r9, ambient, r9
+	; baked map light (vertex colour 0..255 -> 0..2)
+	mul r10, bake.xxxx, invcl
+	add r9, r9, r10
+	; point light 0
+	add r11.xyz, pl0pos.xyz, -r1.xyz
+	dp3 r12.x, r11, r11
+	rsq r12.y, r12.x
+	mul r11.xyz, r11.xyz, r12.yyy
+	rcp r12.z, r12.y
+	mul r12.z, pl0pos.wwww, r12.zzzz
+	add r12.z, ones, -r12.z
+	max r12.z, zeros, r12.z
+	mul r12.z, r12.z, r12.z
+	dp3 r12.w, r11, r3
+	max r12.w, zeros, r12.w
+	mul r12.w, ndlk.yyyy, r12.wwww
+	add r12.w, ndlk.xxxx, r12.wwww
+	mul r12.z, r12.zzzz, r12.wwww
+	mul r13, pl0clr, r12.zzzz
+	add r9, r9, r13
+	; point light 1
+	add r11.xyz, pl1pos.xyz, -r1.xyz
+	dp3 r12.x, r11, r11
+	rsq r12.y, r12.x
+	mul r11.xyz, r11.xyz, r12.yyy
+	rcp r12.z, r12.y
+	mul r12.z, pl1pos.wwww, r12.zzzz
+	add r12.z, ones, -r12.z
+	max r12.z, zeros, r12.z
+	mul r12.z, r12.z, r12.z
+	dp3 r12.w, r11, r3
+	max r12.w, zeros, r12.w
+	mul r12.w, ndlk.yyyy, r12.wwww
+	add r12.w, ndlk.xxxx, r12.wwww
+	mul r12.z, r12.zzzz, r12.wwww
+	mul r13, pl1clr, r12.zzzz
+	add r9, r9, r13
+	; halve (combiner doubles), clamp, opaque
+	mul r9, myconst.wwww, r9
+	min r9, ones, r9
+	mov r9.w, ones
+	mov outclr, r9
+	end
+.end

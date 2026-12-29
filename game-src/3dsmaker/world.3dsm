@@ -1,0 +1,238 @@
+-- LEFT2EXTRACT - world data
+-- Campaign 0: Schmitts Creek, a storm-soaked neighborhood (models/town6.glb).
+-- The player is THE CARRIER, a masked operator streaming everything on a bodycam.
+-- Campaign 1: Hollowbrook Galleria, a three-storey shopping centre at Christmas
+--             (models/mall_col.glb for collision, mall_f0/f1/f2.glb drawn per storey).
+
+const MAP_HALF = 38.0
+const START_X = -27.0
+const START_Z = 31.5
+const SWITCH_X = -24.0
+const SWITCH_Z = -20.5
+const CASE_X = 27.0
+const CASE_Z = -21.0
+const RADIO_X = 16.0
+const RADIO_Z = 20.2
+const LZ_X = 27.0
+const LZ_Z = 28.0
+
+-- Isometric camera: it sits south-east of the player looking north-west,
+-- so "screen up" on the Circle Pad is world (-0.707, -0.707).
+const ISO_UX = -0.7071
+const ISO_UZ = -0.7071
+const ISO_RX = 0.7071
+const ISO_RZ = -0.7071
+const CAM_OX = 6.0
+const CAM_OY = 9.0
+const CAM_OZ = 6.0
+
+const MAX_INFECTED = 40
+
+-- infected record fields: [type, x, z, hp, state, timer, yaw, anim, vx, vz, cooldown, flash, speed, detour, detour_angle]
+const ZT = 0
+const ZX = 1
+const ZZ = 2
+const HP = 3
+const ST = 4
+const TM = 5
+const YW = 6
+const AN = 7
+const VX = 8
+const VZ = 9
+const CD = 10
+const FL = 11
+const SP = 12
+const DT = 13
+const DA = 14
+const ID = 15
+const CX = 16          -- climb start x/z and landing x/z
+const CZ = 17
+const KX = 18
+const KZ = 19
+const CLIMB_TIME = 28
+const SX = 20          -- last progress checkpoint (stuck detection)
+const SZ = 21
+const CH = 22          -- height of the obstacle being climbed
+const CT = 23          -- total frames for this climb
+const ZY = 24          -- height (multi-storey maps)
+const ZVY = 25         -- vertical speed
+const TG = 27          -- which Carrier it hunts: -1 the player, 0-2 a bot
+
+const FLOOR_H = 4.5    -- storey height in the galleria
+const GAL_START_X = 0.0
+const GAL_START_Z = 23.0
+const GAL_RADIO_X = 9.4
+const GAL_RADIO_Z = 21.0
+
+const HEAL_TIME = 210          -- frames to apply a medkit (halved on adrenaline)
+const ADREN_TIME = 900         -- 15 s of adrenaline
+
+-- infected types
+const T_SHAMBLER = 0
+const T_LEAPER = 1
+const T_BLOATER = 2
+const T_SCREAMER = 3
+const T_JUGGERNAUT = 4
+
+-- infected states
+const S_IDLE = 0
+const S_CHASE = 1
+const S_SWING = 2
+const S_STAGGER = 3
+const S_CROUCH = 4
+const S_LEAP = 5
+const S_PIN = 6
+const S_SCREAM = 7
+const S_SLAM = 8
+const S_DYING = 9
+const S_CLIMB = 10
+
+fn setup_campaign()
+  if campaign == 1 then
+    map_hx = 22.0
+    map_hz = 26.0
+    floors = 3
+    og_ray = 2.6          -- open-ground probes start below the slab above
+    vault_ray = 3.6
+    start_x = GAL_START_X
+    start_y = 0.1
+    start_z = GAL_START_Z
+    start_yaw = 180
+    -- escalators: [x, z at the bottom, z at the top, lower storey]
+    esc = [[-10.0, 6.0, -3.0, 0], [10.0, -6.0, 3.0, 1]]
+    -- shop doorways: [x, z, side] side 0 west front, 1 east, 2 north, 3 south (upper storeys)
+    doors = [[-13.0, -14.0, 0], [-13.0, -6.0, 0], [-13.0, 6.0, 0], [-13.0, 14.0, 0], [13.0, -14.0, 1], [13.0, -6.0, 1], [13.0, 6.0, 1], [13.0, 14.0, 1], [-8.5, -16.0, 2], [0.0, -16.0, 2], [8.5, -16.0, 2], [-8.5, 16.0, 3], [0.0, 16.0, 3], [8.5, 16.0, 3]]
+    -- signal relays: [x, y, z, installed]
+    relays = [[-18.0, 0.0, -10.6, 0], [3.0, 4.5, -22.0, 0], [18.4, 9.0, -10.6, 0]]
+    relay_names = ["ELECTRONICS 1F", "MALL OFFICE 2F", "ROOF ACCESS 3F"]
+  else
+    map_hx = 38.0
+    map_hz = 38.0
+    floors = 1
+    og_ray = 8.0
+    vault_ray = 6.0
+    start_x = START_X
+    start_y = 0.1
+    start_z = START_Z
+    start_yaw = 135
+    esc = []
+    doors = []
+    relays = []
+  end
+end
+
+fn setup_world_data()
+  setup_campaign()
+  if campaign == 1 then
+    -- store alarms (jewellery and electronics windows): [x, z, y]
+    cars = [[13.0, -10.0, 0.0], [-13.0, 10.0, 4.5], [0.0, -16.0, 9.0], [-13.0, -10.0, 9.0], [13.0, 10.0, 4.5], [-6.0, -16.0, 0.0]]
+    car_alarm = [0, 0, 0, 0, 0, 0]
+    -- pickups: [x, z, cooldown, y]
+    ammo_crates = [[3.0, 21.0, 0, 0.0], [16.0, 10.6, 0, 0.0], [10.0, -13.0, 0, 4.5], [-10.0, 13.0, 0, 4.5], [-10.0, -13.0, 0, 9.0], [11.5, 12.0, 0, 9.0]]
+    -- first aid stations (wall cabinets) - a medkit on each
+    medkits = [[-16.0, 25.5, 1, 0.0], [-12.65, 0.0, 1, 0.0], [12.65, 0.0, 1, 4.5], [4.4, -15.6, 1, 9.0]]
+    adren_pickups = [[11.0, 9.0, 1, 0.0], [-9.0, -13.0, 1, 0.0], [12.0, -11.0, 1, 4.5], [0.0, 20.0, 1, 4.5], [-12.0, 0.0, 1, 9.0], [17.0, -20.0, 1, 9.0]]
+  else
+    -- parked cars: alarms go off when shot
+    cars = [[2.6, -15.0, 0.0], [-2.6, 11.0, 0.0], [13.0, 2.6, 0.0], [-15.0, -2.6, 0.0], [2.6, 31.0, 0.0], [-29.0, 2.6, 0.0], [30.0, -2.6, 0.0], [-2.6, -29.0, 0.0]]
+    car_alarm = [0, 0, 0, 0, 0, 0, 0, 0]
+    -- pickups: [x, z, cooldown, y]
+    ammo_crates = [[-24.0, 29.0, 0, 0.0], [-6.8, -18.0, 0, 0.0], [20.0, -18.0, 0, 0.0], [8.0, 8.0, 0, 0.0], [18.5, 22.5, 0, 0.0], [-20.0, -7.0, 0, 0.0]]
+    medkits = [[-22.0, 30.5, 1, 0.0], [-8.0, -24.0, 1, 0.0], [24.0, -16.0, 1, 0.0], [30.0, 32.0, 1, 0.0]]
+    adren_pickups = [[-20.0, 26.0, 1, 0.0], [-10.0, -20.0, 1, 0.0], [22.0, -26.0, 1, 0.0], [6.0, -8.0, 1, 0.0], [24.0, 19.0, 1, 0.0], [-22.0, -31.0, 1, 0.0]]
+  end
+  -- weapons
+  -- 0-2 primaries, 3-4 sidearms (sidearms never run out of reserve ammo)
+  -- 5-8 are melee sidearms: one swing hits everything inside the arc (W_ARC degrees)
+  W_NAME = ["CARBINE", "SHOTGUN", "SMG", "PISTOL", "REVOLVER", "FRYING PAN", "BRASS KNUCKLES", "KATANA", "FIRE AXE"]
+  W_DMG = [30, 20, 15, 22, 80, 70, 40, 130, 160]
+  W_CD = [7, 44, 4, 12, 30, 28, 13, 30, 42]
+  W_MAG = [30, 8, 40, 15, 6, 1, 1, 1, 1]
+  W_RES = [120, 32, 200, 0, 0, 0, 0, 0, 0]
+  W_RANGE = [17.0, 10.0, 14.0, 15.0, 19.0, 2.0, 1.45, 2.45, 2.3]
+  W_RELOAD = [100, 130, 90, 60, 110, 0, 0, 0, 0]
+  W_SFX = ["rifle.wav", "shotgun.wav", "smg.wav", "pistol.wav", "revolver.wav", "clang.wav", "punch.wav", "slash.wav", "chop.wav"]
+  W_ARC = [0, 0, 0, 0, 0, 110, 70, 130, 150]
+  W_PUSH = [0, 0, 0, 0, 0, 0.35, 0.18, 0.12, 0.22]
+  -- each gun's muzzle in the Carrier's torso space [right, up, forward] (matches carrier_arms*.glb)
+  W_MZ = [[0.06, 0.42, 0.98], [0.06, 0.435, 1.03], [0.06, 0.44, 0.81], [0.03, 0.40, 0.63], [0.03, 0.415, 0.74], [0.3, 0.5, 0.5], [0.13, 0.46, 0.45], [0.3, 0.5, 0.8], [0.3, 0.6, 0.6]]
+  W_ARMS = ["carrier_arms0.glb", "carrier_arms1.glb", "carrier_arms2.glb", "carrier_arms3.glb", "carrier_arms4.glb", "carrier_arms5.glb", "carrier_arms6.glb", "carrier_arms7.glb", "carrier_arms8.glb"]
+  W_ARMS_SHOVE = ["carrier_arms0_shove.glb", "carrier_arms1_shove.glb", "carrier_arms2_shove.glb", "carrier_arms3_shove.glb", "carrier_arms4_shove.glb", "carrier_arms5.glb", "carrier_arms6.glb", "carrier_arms7.glb", "carrier_arms8.glb"]
+  W_GUN = ["gun_0.glb", "gun_1.glb", "gun_2.glb", "gun_3.glb", "gun_4.glb", "gun_5.glb", "gun_6.glb", "gun_7.glb", "gun_8.glb"]
+  -- per-type stats
+  Z_HP = [55, 140, 70, 90, 3000]
+  Z_SPEED = [0.058, 0.095, 0.04, 0.035, 0.08]
+  Z_RADIUS = [0.32, 0.3, 0.55, 0.3, 0.8]
+  Z_HEIGHT = [1.5, 1.3, 1.7, 1.8, 2.8]   -- capsule height must exceed its diameter
+end
+
+fn wrap180(a)
+  while a > 180 do a = a - 360 end
+  while a < -180 do a = a + 360 end
+  return a
+end
+
+fn turn_toward(cur, target, max_step)
+  tt_d = wrap180(target - cur)
+  if tt_d > max_step then tt_d = max_step end
+  if tt_d < -max_step then tt_d = -max_step end
+  return wrap180(cur + tt_d)
+end
+
+-- true if (x, y, z) is open floor at height y (not inside a house, car,
+-- counter or other solid, and not over a drop)
+fn open_ground(x, y, z)
+  if abs(x) > map_hx - 1 or abs(z) > map_hz - 1 then return false end
+  og_hit, og_x, og_y, og_z, og_d = map_raycast(x, y + og_ray, z, 0, -1, 0, og_ray + 1.0)
+  if not og_hit then return campaign == 0 end
+  if og_y > y + 0.3 then return false end
+  if og_y < y - 0.4 then return false end
+  if campaign == 1 then
+    -- inside a wall or a column? (the downward probe starts inside those)
+    og_h2, og_a, og_b, og_c, og_d2 = map_raycast(x - 0.7, y + 1.0, z, 1, 0, 0, 1.4)
+    if og_h2 then return false end
+    og_h2, og_a, og_b, og_c, og_d2 = map_raycast(x, y + 1.0, z - 0.7, 0, 0, 1, 1.4)
+    if og_h2 then return false end
+  end
+  return true
+end
+
+-- which storey a height belongs to
+fn floor_of(y)
+  if campaign != 1 then return 0 end
+  return clamp(flr((y + 1.2) / FLOOR_H), 0, 2)
+end
+
+-- galleria: the walkway ring round the atrium (plus the ground-floor lobby)
+fn in_ring(x, z, f)
+  if abs(x) < 13 and abs(z) < 16 then return true end
+  if f == 0 and abs(x) < 13 and z >= 16 then return true end
+  return false
+end
+
+-- index of the escalator a point is standing on (-1 if none)
+fn on_escalator(x, y, z)
+  oe_i = 0
+  while oe_i < len(esc) do
+    oe_e = esc[oe_i]
+    if abs(x - oe_e[0]) < 1.1 and z > min(oe_e[1], oe_e[2]) - 0.7 and z < max(oe_e[1], oe_e[2]) + 0.7 then
+      -- and at the height the ramp has here (not under it, not on the floor above)
+      oe_t = clamp((z - oe_e[1]) / (oe_e[2] - oe_e[1]), 0, 1)
+      if abs(y - (oe_e[3] + oe_t) * FLOOR_H) < 1.2 then return oe_i end
+    end
+    oe_i = oe_i + 1
+  end
+  return -1
+end
+
+fn say(text)
+  message = upper(text)
+  message_t = 240
+end
+
+-- how far a capsule could actually move from (x, y, z) along (dx, dz):
+-- map_collide is reliable against thin walls and railings, unlike rays
+fn probe_move(x, y, z, dx, dz, dist, r)
+  pm_x, pm_y, pm_z, pm_g, pm_w, pm_c = map_collide(x, y, z, dx * dist, 0, dz * dist, r, max(1.2, r * 2 + 0.3))
+  return (pm_x - x) * dx + (pm_z - z) * dz
+end
