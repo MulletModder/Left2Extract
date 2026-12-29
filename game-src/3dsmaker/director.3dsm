@@ -366,14 +366,8 @@ fn update_storm()
   us_i = 0
   while us_i < len(rain) do
     us_r = rain[us_i]
-    if campaign == 1 then
-      -- snow (galleria credits)
-      us_r[1] = us_r[1] + us_r[2] * 0.12
-      us_r[0] = us_r[0] + sin(frame * 2 + us_i * 40) * 0.4
-    else
-      us_r[1] = us_r[1] + us_r[2]
-      us_r[0] = us_r[0] - us_r[2] * 0.3
-    end
+    us_r[1] = us_r[1] + us_r[2]
+    us_r[0] = us_r[0] - us_r[2] * 0.3
     if us_r[1] > 240 then
       us_r[1] = -10
       us_r[0] = rnd(440)

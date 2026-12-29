@@ -49,3 +49,7 @@ Numbering: MAJOR.MINOR.PATCH
        room code; every campaign and survival map; bots fill empty places; teammates go
        down and can be revived; join or leave mid-match. The Maul: the 2F-3F escalator
        works, and shop floors and walls no longer flicker
+3.8.1  The Maul: a proper road out through the car park (the Humvee used to drive off the
+       edge of the map in the ending), marked parking bays, grass, trees and street lamps;
+       no more snow in its credits. HOME Menu: the 2 is centred on the icon, and the
+       banner plays a helicopter

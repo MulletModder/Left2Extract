@@ -62,13 +62,11 @@ end
 
 fn draw_credits_top()
   cls(0x05070A)
-  -- faint rain over black
+  -- faint rain over black (Schmitts Creek only; The Maul rolls on a clear screen)
   ct_i = 0
   while ct_i < len(rain) do
     ct_r = rain[ct_i]
-    if campaign == 1 then
-      circfill(ct_r[0], ct_r[1], 1 + (ct_i % 2), rgba(230, 236, 245, 150))
-    else
+    if campaign == 0 then
       line(ct_r[0], ct_r[1], ct_r[0] - ct_r[2] * 0.3, ct_r[1] + ct_r[2] * 1.3, rgba(120, 140, 170, 60))
     end
     ct_i = ct_i + 1

@@ -1,4 +1,4 @@
-VERSION = "3.8.0"
+VERSION = "3.8.1"
 -- Left2Extract native: drawing rewritten for the new PS1-style rigid-part characters and maps.
 -- Everything else (rules, AI, director, HUD) runs as written for the original game.
 
@@ -135,7 +135,19 @@ function draw_bots()
 end
 
 function draw_mall_world()
-  map_draw(floor_of(cam_ty), 24)
+  map_draw(floor_of(cam_ty), game_state == 1 and 40 or 24)   -- the outro camera sits further back
+end
+
+-- outro: once clear of the pavement the humvee swings into the right-hand lane and follows the road out
+local update_mall_outro_raw = update_mall_outro
+function update_mall_outro()
+  update_mall_outro_raw()
+  if outro_t > 36 and hum_z > 31 then
+    local dx = clamp((-2 - hum_x) * 0.05, -0.12, 0.12) * min(1, (hum_z - 31) / 6)
+    hum_x = hum_x + dx
+    hum_yaw = atan2(dx, hum_speed)
+    px = hum_x
+  end
 end
 -- the storefront and entrance glass is translucent; the entrance panes vanish once the humvee smashes them
 function draw_mall_glass()

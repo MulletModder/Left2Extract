@@ -22,6 +22,8 @@ lin = lambda v: (v / 255 / 12.92) if v / 255 <= 0.04045 else ((v / 255 + 0.055) 
 GLASS_SHOP = tuple(lin(v) for v in (0x9c, 0xc8, 0xdc))
 GLASS_ENT = tuple(lin(v) for v in (0x8f, 0xb8, 0xcc))
 
+GRASS_OUT = tuple(lin(v) for v in (0x7e, 0xa6, 0x50)); PAINTS = [tuple(lin(v) for v in c) for c in ((0xf2, 0xf0, 0xe6), (0xe8, 0xb0, 0x20))]
+
 def noise(s=64, amt=0.08, grain=1):
     n = rng.normal(0, amt, (s // grain, s // grain))
     return np.kron(n, np.ones((grain, grain)))
@@ -105,6 +107,8 @@ def classify(c, n, y, e, kind_map, area):
     r, g, b = c
     if np.allclose(c, GLASS_SHOP, atol=0.02): return 'glass'
     if np.allclose(c, GLASS_ENT, atol=0.02): return 'glass_e'
+    if n[1] > 0.7 and np.allclose(c, GRASS_OUT, atol=0.005): return 'grass'
+    if n[1] > 0.7 and any(np.allclose(c, k, atol=0.005) for k in PAINTS): return 'plain'      # road markings
     lum = 0.3 * r + 0.59 * g + 0.11 * b
     mx, mn = max(c), min(c); sat = (mx - mn) / (mx + 1e-4)
     if e: return 'glow'
@@ -385,6 +389,7 @@ if __name__ == '__main__':
     lv, lc, lights = lamp_geometry(lamps, roads)
     build('town', [(0, town + lv)], od, 'town', col_src=town + lc, lights=lights, light_mode='town')
     layers = [(f, L(f'maul_s{f}') + L(f'maul_i{f}')) for f in range(3)]
+    layers[0] = (0, layers[0][1] + L('maul_lot'))      # car park and road, last so the mall's own colours stay put
     raw = layers
     layers = declutter(raw, lambda c: np.allclose(c, GLASS_SHOP, atol=0.02) or np.allclose(c, GLASS_ENT, atol=0.02), storey_h=4.5)
     build('maul', layers, od, 'mall', col_src=L('maul_col'), light_mode='mall', mat_src=raw)

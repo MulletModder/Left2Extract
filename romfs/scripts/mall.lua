@@ -214,7 +214,7 @@ function update_debris()
 end
 
 -- the outro: doors slam, the humvee floors it back out through the broken
--- entrance and away across the snowy car park while the dead give chase
+-- entrance and away across the car park while the dead give chase
 function update_mall_outro()
   outro_t = outro_t + 1
   if outro_t % 20 == 0 then sfx("engine.wav") end

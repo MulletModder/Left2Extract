@@ -189,17 +189,52 @@ for (const x of [-4, 4]) {
   if (vis(0)) addMesh(0, new THREE.ConeGeometry(0.8, 1.8, 7), 0x236b35, x, 1.6, 18.2);
 }
 
-// ------------------------------------------------------------------ outside: parking lot (visual only)
+// ------------------------------------------------------------------ outside: car park and the road out (visual only)
+// exported on its own (mode 'l0'). Everything lies side by side in one plane, never stacked, so nothing flickers.
+// The outro drives from the doors to about z = 160, so the road has to reach past that.
+PART = 'l';
 if (vis(0)) {
-  bx(0, -40, 40, -0.6, -0.02, ZH + 0.25, 60, 0x3a3e44, { col: false });          // asphalt
-  bx(0, -40, 40, -0.02, 0.06, ZH + 0.25, ZH + 4, 0x9a9890, { col: false });       // pavement
-  for (const [x, z, w, d] of [[-30, 34, 10, 1], [24, 40, 8, 1], [-12, 48, 14, 1], [30, 52, 9, 1]]) bx(0, x - w / 2, x + w / 2, -0.02, 0.15, z - d / 2, z + d / 2, 0xb0aca0, { col: false });   // kerbs
-  for (const x of [-9, 9]) { bx(0, x - 0.1, x + 0.1, 0, 5, 31, 31.2, 0x2a2c30, { col: false }); bx(0, x - 0.6, x + 0.6, 4.8, 5.0, 30.8, 31.4, 0xfff0c0, { col: false, e: true }); }
-  for (const [x, z, c] of [[-16, 37, 0x6a2a2a], [15, 36, 0x2a3a5a], [-22, 46, 0x3a4a3a], [4, 44, 0x5a5a60]]) {
-    bx(0, x - 1, x + 1, 0, 1.0, z - 2.1, z + 2.1, c, { col: false });
-    bx(0, x - 0.9, x + 0.9, 1.0, 1.55, z - 1.0, z + 1.1, c, { col: false });
+  const V = { col: false }, ASPH = 0x74787e, ROAD = 0x5c6066, PAINT = 0xf2f0e6, LINE = 0xe8b020, PAVE = 0xb4b2aa, KERB = 0xcac6ba, GRASS = 0x7ea650;
+  const RW = 4, LOT0 = ZH + 4, LOT1 = 60, END = 188, EDGE = 44;
+  const flat = (x0, x1, z0, z1, c) => { if (x1 - x0 < 0.01 || z1 - z0 < 0.01) return;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([x0, -0.02, z0, x0, -0.02, z1, x1, -0.02, z1, x1, -0.02, z0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.computeVertexNormals(); R.add(new THREE.Mesh(g, mat(c))); };
+  bx(0, -EDGE, EDGE, -0.6, 0.06, ZH + 0.25, LOT0, PAVE, V);                      // pavement along the front
+  // the road: edge lines, two lanes, dashed yellow centre line
+  // every strip is cut at the same z (and every car park row at the same x), so edges meet corner to corner without pinholes
+  const ROWS = [LOT0, 35, 40.5, 48, 53.5, LOT1], cuts = new Set(ROWS);
+  for (let z = LOT0; z < END; z += 4) { cuts.add(z); cuts.add(Math.min(z + 2.4, END)); } cuts.add(END);
+  const Z = [...cuts].sort((p, q) => p - q);
+  for (let i = 0; i < Z.length - 1; i++) {
+    const z = Z[i], z1 = Z[i + 1];
+    for (const s of [-1, 1]) {
+      const q = (a, b, c) => flat(Math.min(s * a, s * b), Math.max(s * a, s * b), z, z1, c);
+      q(0.12, RW - 0.4, ROAD); q(RW - 0.4, RW - 0.2, z < LOT1 ? ROAD : PAINT); q(RW - 0.2, RW, ROAD);
+    }
+    flat(-0.12, 0.12, z, z1, ((z + z1) / 2 - LOT0) % 4 < 2.4 ? LINE : ROAD);
+  }
+  // car park either side of it: two rows of marked bays with a lane between
+  const BAY = 3.2, X0 = 10, N = 9, car = (x, z, c) => { bx(0, x - 0.95, x + 0.95, 0.05, 0.95, z - 2.1, z + 2.1, c, V); bx(0, x - 0.82, x + 0.82, 0.95, 1.5, z - 1.0, z + 1.2, 0x3a4650, V); bx(0, x - 0.8, x + 0.8, 1.5, 1.56, z - 0.9, z + 1.1, c, V); };
+  for (const s of [-1, 1]) {
+    const q = (a, b, z0, z1, c) => flat(Math.min(s * a, s * b), Math.max(s * a, s * b), z0, z1, c);
+    const X = [RW, 7]; for (let k = 0; k <= N; k++) X.push(X0 + k * BAY, X0 + k * BAY + 0.14); X.push(41.5, EDGE);
+    for (let j = 0; j < ROWS.length - 1; j++) for (let i = 0; i < X.length - 1; i++) q(X[i], X[i + 1], ROWS[j], ROWS[j + 1], j % 2 && Math.abs(X[i + 1] - X[i] - 0.14) < 1e-6 ? PAINT : ASPH);
+    // past the car park: kerb, pavement and grass along the road
+    for (let z = LOT1; z < END; z += 32) {
+      const z1 = Math.min(z + 32, END), B = (a, b, y1, c) => bx(0, Math.min(s * a, s * b), Math.max(s * a, s * b), -0.6, y1, z, z1, c, V);
+      B(RW, RW + 0.25, 0.12, KERB); B(RW + 0.25, RW + 2.2, 0.10, PAVE); B(RW + 2.2, EDGE, 0.04, GRASS);
+    }
+  }
+  for (const [s, r, k, c] of [[-1, 0, 1, 0xb04038], [-1, 0, 4, 0xc4c6ca], [-1, 1, 2, 0x5c8060], [-1, 1, 6, 0x4870b0], [1, 0, 0, 0x4870b0], [1, 0, 3, 0xe4e0d4], [1, 1, 1, 0x94949c], [1, 1, 5, 0xb04038]])
+    car(s * (X0 + 0.07 + (k + 0.5) * BAY), r ? 50.7 : 37.8, c);
+  const lamp = (x, z) => { bx(0, x - 0.1, x + 0.1, 0, 4.8, z - 0.1, z + 0.1, 0x2a2c30, V); bx(0, x - 0.6, x + 0.6, 4.8, 5.0, z - 0.3, z + 0.3, 0xfff0c0, { col: false, e: true }); };
+  const tree = (x, z, h) => { bx(0, x - 0.16, x + 0.16, 0, h * 0.4, z - 0.16, z + 0.16, 0x8a6a4c, V); addMesh(0, new THREE.ConeGeometry(h * 0.34, h * 0.75, 6), 0x5a9a48, x, h * 0.7, z); };
+  for (const x of [-9, 9]) lamp(x, 31.1);
+  for (let z = 66, k = 0; z < END; z += 11, k++) for (const s of [-1, 1]) {
+    if ((k + (s > 0)) % 2) lamp(s * 6.9, z);
+    tree(s * (10 + (k * 7 % 5)), z + 4 + s, 3.2 + (k * 3 % 4) * 0.3); tree(s * (19 + (k * 5 % 9)), z + s * 3, 3.6 + (k * 5 % 3) * 0.4); tree(s * (33 + (k * 3 % 7)), z + 5, 4);
   }
 }
+PART = 's';
 
 // ================================================================== FURNISH
 // hooked candy cane: striped shaft + hook arc. dirA = direction the hook curls toward (radians, 0 = +x)

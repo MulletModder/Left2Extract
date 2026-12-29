@@ -21,7 +21,7 @@
 static inline lua_Integer c255(lua_Integer v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
 
 #define D2R 0.017453293f
-#define L2E_VERSION "3.8.0"
+#define L2E_VERSION "3.8.1"
 static lua_State *L;
 static u32 kdown, kheld; static touchPosition touch; static circlePosition circ_, cstk_;
 static int scr_w = 400;
