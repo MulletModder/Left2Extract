@@ -7,12 +7,12 @@ Native homebrew (C + citro3d + Lua), PS1-style low-poly art, an AI director, and
 
 ## Download
 
-Get the latest **Left2Extract.cia** (or **Left2Extract.3dsx**) from the [Releases page](https://github.com/MulletModder/Left2Extract/releases/latest).
+Get the latest **Left2Extract.cia** (or **Left2Extract.3dsx**) from the [dist folder](dist).
 
 <img src="docs/install_qr.png" width="200" alt="Install QR code" align="right">
 
 - **CIA** - install with FBI: *Remote Install → Scan QR Code* and scan this code. It always points to the newest release:
-  `https://github.com/MulletModder/Left2Extract/releases/latest/download/Left2Extract.cia`
+  `https://raw.githubusercontent.com/MulletModder/Left2Extract/main/dist/Left2Extract.cia`
   Or copy the CIA to your SD card and install it from *SD*.
 - **3DSX** - copy to `sdmc:/3ds/` and launch from the Homebrew Launcher.
 
